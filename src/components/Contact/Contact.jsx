@@ -1,10 +1,12 @@
 import PropTypes from "prop-types";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { deleteContact } from "../../redux/contactsSlice";
+import { selectIsLoading } from "../../redux/selectors";
 import css from "./Contact.module.css";
 
 export default function Contact({ id, name, number }) {
   const dispatch = useDispatch();
+  const isLoading = useSelector(selectIsLoading);
 
   return (
     <li className={css.item}>
@@ -14,6 +16,7 @@ export default function Contact({ id, name, number }) {
       <button
         className={css.button}
         type="button"
+        disabled={isLoading}
         onClick={() => dispatch(deleteContact(id))}
       >
         Delete

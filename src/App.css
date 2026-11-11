@@ -14,3 +14,7 @@
 .subtitle {
   margin: 24px 0 12px;
 }
+
+.error {
+  color: #b91c1c;
+}

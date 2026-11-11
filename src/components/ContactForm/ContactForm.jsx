@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { addContact } from "../../redux/contactsSlice";
-import { selectContacts } from "../../redux/selectors";
+import { selectContacts, selectIsLoading } from "../../redux/selectors";
 import css from "./ContactForm.module.css";
 
 export default function ContactForm() {
   const dispatch = useDispatch();
   const contacts = useSelector(selectContacts);
+  const isLoading = useSelector(selectIsLoading);
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
 
@@ -25,9 +26,14 @@ export default function ContactForm() {
       return;
     }
 
-    dispatch(addContact({ name: trimmedName, number: trimmedNumber }));
-    setName("");
-    setNumber("");
+    dispatch(addContact({ name: trimmedName, number: trimmedNumber })).then(
+      (action) => {
+        if (addContact.fulfilled.match(action)) {
+          setName("");
+          setNumber("");
+        }
+      }
+    );
   };
 
   return (
@@ -58,7 +64,7 @@ export default function ContactForm() {
           onChange={(e) => setNumber(e.target.value)}
         />
       </label>
-      <button className={css.button} type="submit">
+      <button className={css.button} type="submit" disabled={isLoading}>
         Add contact
       </button>
     </form>
