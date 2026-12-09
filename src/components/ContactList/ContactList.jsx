@@ -1,21 +1,14 @@
 import { useSelector } from "react-redux";
 import {
-  selectContacts,
-  selectFilter,
   selectIsLoading,
+  selectVisibleContacts,
 } from "../../redux/selectors";
 import Contact from "../Contact/Contact";
 import css from "./ContactList.module.css";
 
 export default function ContactList() {
-  const contacts = useSelector(selectContacts);
-  const filter = useSelector(selectFilter);
+  const visibleContacts = useSelector(selectVisibleContacts);
   const isLoading = useSelector(selectIsLoading);
-
-  const normalizedFilter = filter.toLowerCase();
-  const visibleContacts = contacts.filter((contact) =>
-    contact.name.toLowerCase().includes(normalizedFilter)
-  );
 
   if (visibleContacts.length === 0 && !isLoading) {
     return <p className={css.empty}>No contacts found.</p>;

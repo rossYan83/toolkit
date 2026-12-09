@@ -1,4 +1,8 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import {
+  createAsyncThunk,
+  createEntityAdapter,
+  createSlice,
+} from "@reduxjs/toolkit";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -25,6 +29,32 @@ function getErrorMessage(error) {
   return error instanceof Error ? error.message : "An unexpected error occurred.";
 }
 
+function normalizeContact(contact) {
+  if (!contact || typeof contact !== "object") {
+    throw new Error("The contacts endpoint returned an invalid contact.");
+  }
+
+  if (contact.id == null || contact.name == null || contact.number == null) {
+    throw new Error("Each contact must have id, name, and number fields.");
+  }
+
+  return {
+    ...contact,
+    id: String(contact.id),
+    name: String(contact.name).trim(),
+    number: String(contact.number).trim(),
+  };
+}
+
+export const contactsAdapter = createEntityAdapter({
+  selectId: (contact) => contact.id,
+});
+
+const initialState = contactsAdapter.getInitialState({
+  isLoading: false,
+  error: null,
+});
+
 export const fetchContacts = createAsyncThunk(
   "contacts/fetchAll",
   async (_, { rejectWithValue }) => {
@@ -33,7 +63,7 @@ export const fetchContacts = createAsyncThunk(
       if (!Array.isArray(contacts)) {
         throw new Error("The contacts endpoint must return an array.");
       }
-      return contacts;
+      return contacts.map(normalizeContact);
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }
@@ -52,7 +82,7 @@ export const addContact = createAsyncThunk(
       if (!createdContact || typeof createdContact !== "object") {
         throw new Error("The contacts endpoint did not return the created contact.");
       }
-      return createdContact;
+      return normalizeContact(createdContact);
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }
@@ -75,7 +105,7 @@ export const deleteContact = createAsyncThunk(
 
 const contactsSlice = createSlice({
   name: "contacts",
-  initialState: { items: [], isLoading: false, error: null },
+  initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
@@ -85,7 +115,7 @@ const contactsSlice = createSlice({
       })
       .addCase(fetchContacts.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.items = action.payload;
+        contactsAdapter.setAll(state, action.payload);
       })
       .addCase(fetchContacts.rejected, (state, action) => {
         state.isLoading = false;
@@ -97,7 +127,7 @@ const contactsSlice = createSlice({
       })
       .addCase(addContact.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.items.push(action.payload);
+        contactsAdapter.addOne(state, action.payload);
       })
       .addCase(addContact.rejected, (state, action) => {
         state.isLoading = false;
@@ -109,9 +139,7 @@ const contactsSlice = createSlice({
       })
       .addCase(deleteContact.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.items = state.items.filter(
-          (contact) => contact.id !== action.payload
-        );
+        contactsAdapter.removeOne(state, String(action.payload));
       })
       .addCase(deleteContact.rejected, (state, action) => {
         state.isLoading = false;
