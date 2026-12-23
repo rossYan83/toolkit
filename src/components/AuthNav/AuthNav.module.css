@@ -1,0 +1,15 @@
+.nav {
+  display: flex;
+  gap: 16px;
+}
+
+.link {
+  color: #f8fafc;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.link:hover,
+.link:global(.active) {
+  color: #bfdbfe;
+}

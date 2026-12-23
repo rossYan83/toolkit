@@ -1,0 +1,19 @@
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.email {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.button {
+  padding: 8px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}

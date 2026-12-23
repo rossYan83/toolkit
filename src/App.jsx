@@ -1,32 +1,65 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import ContactForm from "./components/ContactForm/ContactForm";
-import Filter from "./components/Filter/Filter";
-import ContactList from "./components/ContactList/ContactList";
-import { selectContactsError } from "./redux/selectors";
-import { fetchContacts } from "./redux/contactsSlice";
+import { Route, Routes } from "react-router-dom";
+import AppBar from "./components/AppBar/AppBar";
+import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
+import RestrictedRoute from "./components/RestrictedRoute/RestrictedRoute";
+import HomePage from "./pages/HomePage/HomePage";
+import RegisterPage from "./pages/RegisterPage/RegisterPage";
+import LoginPage from "./pages/LoginPage/LoginPage";
+import ContactsPage from "./pages/ContactsPage/ContactsPage";
+import { refreshUser } from "./redux/authSlice";
+import {
+  selectAuthError,
+  selectIsRefreshing,
+} from "./redux/selectors";
 import "./App.css";
 
 export default function App() {
   const dispatch = useDispatch();
-  const error = useSelector(selectContactsError);
+  const isRefreshing = useSelector(selectIsRefreshing);
+  const authError = useSelector(selectAuthError);
 
   useEffect(() => {
-    dispatch(fetchContacts());
+    dispatch(refreshUser());
   }, [dispatch]);
 
+  if (isRefreshing) {
+    return <p className="loading">Refreshing user...</p>;
+  }
+
   return (
-    <div className="container">
-      <h1 className="title">Phonebook</h1>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <ContactForm />
-      <h2 className="subtitle">Contacts</h2>
-      <Filter />
-      <ContactList />
-    </div>
+    <>
+      <AppBar />
+      <main>
+        {authError && (
+          <p className="authError" role="alert">
+            {authError}
+          </p>
+        )}
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/register"
+            element={
+              <RestrictedRoute component={<RegisterPage />} redirectTo="/contacts" />
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <RestrictedRoute component={<LoginPage />} redirectTo="/contacts" />
+            }
+          />
+          <Route
+            path="/contacts"
+            element={
+              <PrivateRoute component={<ContactsPage />} redirectTo="/login" />
+            }
+          />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </main>
+    </>
   );
 }

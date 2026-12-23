@@ -1,14 +1,11 @@
 # Phonebook
 
-## MockAPI setup
+The app uses the GoIT contacts API:
 
-Create a `contacts` resource in your MockAPI project, then add its full
-`/contacts` endpoint to `.env.local` in the project root:
-
-```env
-VITE_API_URL=https://6af4b2b855a1de7dcf046047.mockapi.io/phonebook/contacts
+```text
+https://connections-api.goit.global
 ```
 
-Restart the development server after changing the environment file.
-
-The app uses this endpoint for fetching, adding, and deleting contacts.
+No local API environment variable is required. Registration, login, logout,
+current-user refresh, and contacts operations use the API with JWT
+authentication.

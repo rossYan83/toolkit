@@ -3,31 +3,8 @@ import {
   createEntityAdapter,
   createSlice,
 } from "@reduxjs/toolkit";
-
-const API_URL = import.meta.env.VITE_API_URL;
-
-function getContactsUrl() {
-  if (!API_URL) {
-    throw new Error("Set VITE_API_URL to your MockAPI contacts endpoint.");
-  }
-
-  return API_URL.replace(/\/+$/, "");
-}
-
-async function request(url, options) {
-  const response = await fetch(url, options);
-  const body = await response.text();
-
-  if (!response.ok) {
-    throw new Error(body || `Request failed with status ${response.status}.`);
-  }
-
-  return body ? JSON.parse(body) : null;
-}
-
-function getErrorMessage(error) {
-  return error instanceof Error ? error.message : "An unexpected error occurred.";
-}
+import { getErrorMessage, request } from "./api";
+import { logOut } from "./authSlice";
 
 function normalizeContact(contact) {
   if (!contact || typeof contact !== "object") {
@@ -52,14 +29,27 @@ export const contactsAdapter = createEntityAdapter({
 
 const initialState = contactsAdapter.getInitialState({
   isLoading: false,
+  pendingRequests: 0,
   error: null,
 });
 
+function startRequest(state) {
+  state.pendingRequests += 1;
+  state.isLoading = true;
+}
+
+function finishRequest(state) {
+  state.pendingRequests = Math.max(0, state.pendingRequests - 1);
+  state.isLoading = state.pendingRequests > 0;
+}
+
 export const fetchContacts = createAsyncThunk(
   "contacts/fetchAll",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const contacts = await request(getContactsUrl());
+      const contacts = await request("/contacts", {
+        headers: { Authorization: `Bearer ${getState().auth.token}` },
+      });
       if (!Array.isArray(contacts)) {
         throw new Error("The contacts endpoint must return an array.");
       }
@@ -72,11 +62,14 @@ export const fetchContacts = createAsyncThunk(
 
 export const addContact = createAsyncThunk(
   "contacts/addContact",
-  async (contact, { rejectWithValue }) => {
+  async (contact, { getState, rejectWithValue }) => {
     try {
-      const createdContact = await request(getContactsUrl(), {
+      const createdContact = await request("/contacts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getState().auth.token}`,
+        },
         body: JSON.stringify(contact),
       });
       if (!createdContact || typeof createdContact !== "object") {
@@ -91,10 +84,11 @@ export const addContact = createAsyncThunk(
 
 export const deleteContact = createAsyncThunk(
   "contacts/deleteContact",
-  async (id, { rejectWithValue }) => {
+  async (id, { getState, rejectWithValue }) => {
     try {
-      await request(`${getContactsUrl()}/${encodeURIComponent(id)}`, {
+      await request(`/contacts/${encodeURIComponent(id)}`, {
         method: "DELETE",
+        headers: { Authorization: `Bearer ${getState().auth.token}` },
       });
       return id;
     } catch (error) {
@@ -110,40 +104,46 @@ const contactsSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchContacts.pending, (state) => {
-        state.isLoading = true;
+        startRequest(state);
         state.error = null;
       })
       .addCase(fetchContacts.fulfilled, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         contactsAdapter.setAll(state, action.payload);
       })
       .addCase(fetchContacts.rejected, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         state.error = action.payload ?? action.error.message;
       })
       .addCase(addContact.pending, (state) => {
-        state.isLoading = true;
+        startRequest(state);
         state.error = null;
       })
       .addCase(addContact.fulfilled, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         contactsAdapter.addOne(state, action.payload);
       })
       .addCase(addContact.rejected, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         state.error = action.payload ?? action.error.message;
       })
       .addCase(deleteContact.pending, (state) => {
-        state.isLoading = true;
+        startRequest(state);
         state.error = null;
       })
       .addCase(deleteContact.fulfilled, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         contactsAdapter.removeOne(state, String(action.payload));
       })
       .addCase(deleteContact.rejected, (state, action) => {
-        state.isLoading = false;
+        finishRequest(state);
         state.error = action.payload ?? action.error.message;
+      })
+      .addCase(logOut.fulfilled, (state) => {
+        contactsAdapter.removeAll(state);
+        state.error = null;
+        state.pendingRequests = 0;
+        state.isLoading = false;
       });
   },
 });

@@ -12,6 +12,10 @@ export const {
 export const selectIsLoading = (state) => state.contacts.isLoading;
 export const selectContactsError = (state) => state.contacts.error;
 export const selectFilter = (state) => state.filter;
+export const selectAuthError = (state) => state.auth.error;
+export const selectIsLoggedIn = (state) => state.auth.isLoggedIn;
+export const selectIsRefreshing = (state) => state.auth.isRefreshing;
+export const selectUser = (state) => state.auth.user;
 
 export const selectVisibleContacts = createSelector(
   [selectContacts, selectFilter],

@@ -1,0 +1,25 @@
+.page {
+  width: min(100% - 32px, 520px);
+  margin: 40px auto;
+  padding: 28px;
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgb(30 58 138 / 12%);
+}
+
+.title {
+  margin: 0 0 24px;
+  color: #1e3a8a;
+  font-size: 36px;
+}
+
+.subtitle {
+  margin: 28px 0 12px;
+  color: #1e3a8a;
+}
+
+.error {
+  margin-bottom: 16px;
+  color: #b91c1c;
+}
